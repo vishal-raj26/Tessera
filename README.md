@@ -124,6 +124,10 @@ Product, plan, term, store and region give the in-app price: the store's yearly 
 
 `SUPPLIER=mock` uses cards recorded from Bitrefill's public storefront (`server/src/supplier/recorded/`): real denominations, but retail prices, and only US App Store, US Google Play and Germany App Store. It issues fake codes, and the server refuses to start with it on mainnet with real payments.
 
+`SUPPLIER=bitrefill-prices` reads live fixed-denomination prices through Bitrefill MCP using `BITREFILL_API_KEY`. Home, plan and review prices use the cheapest verified card combination, applicable tax and `MARGIN`, converted at the live GRAM rate. Catalogs refresh after one minute. Every package must have USD payment pricing and the correct store country and denomination currency. India App Store uses the verified `app-store-and-itunes-inr-india` product. Custom ranges are excluded pending exact-price verification.
+
+This pricing mode exposes `purchasesAvailable: false`, disables Pay and rejects order creation. Bot polling, payment workers and Relay are disabled. Testnet price scaling is 1 so displayed prices represent the full retail amount. To enable this mode on Railway, the owner must add the key privately and set `SUPPLIER=bitrefill-prices`. Fulfillment requires a separate implementation.
+
 ## Going live
 
 1. **Bitrefill Business API:** set `SUPPLIER=bitrefill` with `BITREFILL_API_ID` and `BITREFILL_API_SECRET`. Bitrefill's public docs don't say which package field holds your cost, so the adapter won't price anything until that's verified:

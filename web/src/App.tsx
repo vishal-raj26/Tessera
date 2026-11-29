@@ -472,7 +472,7 @@ export default function App() {
 
 
   async function pay() {
-    if (!plan || !term || !config) return;
+    if (!plan || !term || !config || config.purchasesAvailable === false) return;
     setBusy(true);
     setErr(null);
     try {
@@ -871,13 +871,13 @@ export default function App() {
             {needsWallet ? (
               <motion.button className="btn btn-pearl" onClick={() => tonConnectUI.openModal()} whileTap={{ scale: 0.97 }}>Connect wallet</motion.button>
             ) : (
-              <motion.button className="btn btn-pearl" disabled={!agree || busy || !heldOk} onClick={pay} whileTap={!agree || busy || !heldOk ? undefined : { scale: 0.97 }}>
-                {busy ? <span className="spin" /> : 'Pay'}
+              <motion.button className="btn btn-pearl" disabled={config?.purchasesAvailable === false || !agree || busy || !heldOk} onClick={pay} whileTap={config?.purchasesAvailable === false || !agree || busy || !heldOk ? undefined : { scale: 0.97 }}>
+                {config?.purchasesAvailable === false ? 'Purchases unavailable' : busy ? <span className="spin" /> : 'Pay'}
               </motion.button>
             )}
             <p className="fine">
               {heldOk ? <>Price held for <Countdown until={heldOk.expiresAt} /></> : 'Holding your price…'}
-              {config?.paymentMode === 'mock' ? ' · Demo mode, nothing leaves your wallet' : ''}
+              {config?.paymentMode === 'mock' && config.purchasesAvailable !== false ? ' · Demo mode, nothing leaves your wallet' : ''}
               {testScale < 1 ? ` · Testnet: you pay ${Math.round(testScale * 100)}% of the real price` : ''}
             </p>
             {coins.length > 0 && config?.relay !== 'off' && (
