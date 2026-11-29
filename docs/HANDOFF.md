@@ -1,5 +1,12 @@
 # Tessera handoff
 
+## 2026-11-30 — Railway live pricing verified (Codex)
+
+- PR #61 is merged. The owner added the Bitrefill API key privately in Railway and selected `SUPPLIER=bitrefill-prices`.
+- The public Railway API returned healthy testnet status, `supplier=bitrefill-prices`, `purchasesAvailable=false`, `testScale=1`, Relay off and a fresh GRAM rate from TonAPI.
+- Read-only public catalog checks passed for India and US App Store Pro monthly. India returned ₹2,000 credit in four codes, approximately $25.88 / 26.65 GRAM. US returned $23 credit in six codes, approximately $26.08 / 26.86 GRAM. Both supplier snapshots were fresh with no error. Amounts vary with supplier prices and the rate.
+- Next owner check: reopen the Mini App, select the intended store country and confirm its displayed price. Purchase fulfillment remains pending.
+
 ## 2026-11-30 — Live Bitrefill pricing (Codex)
 
 - Branch: `codex/bitrefill-live-prices`, base `origin/main` at `82c31f7`. The owner saved a personal Bitrefill API key in the Windows copy's `server/.env` and requested live prices in the app before fulfillment.
@@ -8,7 +15,7 @@
 - With `SUPPLIER=bitrefill-prices`, the home, plans and review use those prices. Checkout is unavailable while fulfillment is pending. Order creation returns HTTP 503, mock pay is absent, and payment workers, bot polling and Relay are disabled. The GRAM price requires a fresh rate and testnet scaling is 1. Legacy supplier modes retain their behavior.
 - Browser verification on Windows at `http://localhost:8797`: India Pro displayed ₹2,000 in four codes and approximately $25.83, with live GRAM conversion and a disabled Purchases unavailable button. The preview uses an in-memory database and reads the API key privately from the existing Windows env file.
 - Verification passed: 157 server tests, chain E2E, 20 web tests, TypeScript and Vite build. The owner completed GitHub CLI sign-in on November 30. Review is open as [PR #61](https://github.com/vishal-raj26/Tessera/pull/61).
-- Pending: Railway needs the owner's key and `SUPPLIER=bitrefill-prices` after the branch is integrated. Fixed denominations only. Range quotes, authenticated supplier purchase/fulfillment, commercial resale permission and real spending remain separate work.
+- Fixed denominations only. Range quotes, authenticated supplier purchase/fulfillment, commercial resale permission and real spending remain separate work. Railway activation was subsequently verified above.
 
 ## Latest: `main` after PR #59 (2026-11-27), from Claude
 
