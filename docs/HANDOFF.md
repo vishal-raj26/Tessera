@@ -1,5 +1,15 @@
 # Tessera handoff
 
+## 2026-11-30 — Live Bitrefill pricing (Codex)
+
+- Branch: `codex/bitrefill-live-prices`, base `origin/main` at `82c31f7`. The owner saved a personal Bitrefill API key in the Windows copy's `server/.env` and requested live prices in the app before fulfillment.
+- Authentication and read-only product queries passed through REST and MCP. The existing Business adapter cannot use these responses directly. Added an MCP price supplier with TOON decoding, request pacing, strict product/store/country/currency checks, and a one-minute snapshot lifetime. It exposes search and detail lookups only.
+- The owner's India URL resolves to `app-store-and-itunes-inr-india`, in stock. Searching for Apple alone omitted this product. India App Store ₹500 costs $5.98; four cards cover the configured ₹1,999 Pro monthly price for $23.92 supplier cost and $25.83 with the current 8% margin. India Google Play ₹1,000 costs $11.44, so two cover ₹1,999 for $22.88 before margin. These are November 30 snapshots.
+- With `SUPPLIER=bitrefill-prices`, the home, plans and review use those prices. Checkout is unavailable while fulfillment is pending. Order creation returns HTTP 503, mock pay is absent, and payment workers, bot polling and Relay are disabled. The GRAM price requires a fresh rate and testnet scaling is 1. Legacy supplier modes retain their behavior.
+- Browser verification on Windows at `http://localhost:8797`: India Pro displayed ₹2,000 in four codes and approximately $25.83, with live GRAM conversion and a disabled Purchases unavailable button. The preview uses an in-memory database and reads the API key privately from the existing Windows env file.
+- Verification passed: 157 server tests, chain E2E, 20 web tests, TypeScript and Vite build. GitHub CLI is signed out on this PC, so PR creation requires a signed-in GitHub session. The branch can be pushed with the existing Git credentials.
+- Pending: Railway needs the owner's key and `SUPPLIER=bitrefill-prices` after the branch is integrated. Fixed denominations only. Range quotes, authenticated supplier purchase/fulfillment, commercial resale permission and real spending remain separate work.
+
 ## Latest: `main` after PR #59 (2026-11-27), from Claude
 
 Read this section first. Older sections below are history.
