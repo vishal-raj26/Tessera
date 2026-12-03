@@ -81,6 +81,7 @@ test('out of stock, other countries, other currencies and look-alike brands are 
   for (const list of [
     [], [{ ...apple, in_stock: false }], [{ ...apple, countries: ['IN'] }], [{ ...apple, currency: 'CAD' }],
     [{ ...apple, name: "Applebee's USA" }], [{ ...apple, name: 'Google Play USA' }],
+    [{ ...apple, name: 'Apple & Eve USA' }], [{ ...apple, name: 'Apple and Eve USA' }],
   ]) {
     const { supplier } = setup({ search: () => list });
     await assert.rejects(supplier.fetchSnapshot('US', 'appstore'), { authoritative: true });
