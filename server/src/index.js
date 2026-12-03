@@ -27,7 +27,9 @@ const PORT = Number(process.env.PORT || 8787);
 const BITREFILL_PRICES = process.env.SUPPLIER === 'bitrefill-prices';
 const SUPPLIER = cachedSupplier(BITREFILL_PRICES ? createBitrefillPriceSupplier() : mockSupplier, {
   maxAgeMs: Number(process.env.SUPPLIER_MAX_AGE_MIN || 30) * 60e3,
-  ...(BITREFILL_PRICES && { ttlMs: 10 * 60e3 }), // each lookup is several rate-limited calls
+  // each lookup is several rate-limited calls: refresh every 10 minutes, and retry a country Bitrefill has
+  // nothing for (out of stock) only every 10 minutes too, so the region list doesn't wait on it each time
+  ...(BITREFILL_PRICES && { ttlMs: 10 * 60e3, retryMs: 10 * 60e3 }),
 });
 const PAYMENT_MODE = process.env.PAYMENT_MODE || 'mock';
 const MERCHANT = process.env.MERCHANT_WALLET || '';
@@ -503,6 +505,11 @@ const prices = {
   rate: () => rateStatus(),
 };
 startRateFeed();
+// Bitrefill lookups are slow (rate-limited): fetch every App Store country once at start, in the background,
+// so the first buyer doesn't wait for them.
+if (BITREFILL_PRICES && process.env.BITREFILL_API_KEY) {
+  for (const code of Object.keys(REGIONS)) SUPPLIER.snapshot(code, 'appstore').catch(() => {});
+}
 const bot = startAdminBot({ getEngine: () => engine, orders, prices, publicUrl: process.env.PUBLIC_URL });
 
 // Keep each product's in-app prices in step with the App Store (APPLE_PRICE_SYNC=off to stop it).
