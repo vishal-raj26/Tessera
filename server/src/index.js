@@ -9,6 +9,7 @@ import { REGIONS, TERMS, STORES, enabledProducts, findPlan, priceKeys, round2, t
 import { requiredCredit, usableCards, pickPackages, SupplierUnavailable } from './pricing.js';
 import { cachedSupplier } from './supplier/cache.js';
 import { mockSupplier } from './supplier/mock.js';
+import { createBitrefillPriceSupplier } from './supplier/bitrefill-prices.js';
 import { db, orders, payments, settings } from './db.js';
 import { createReferrals } from './referrals.js';
 import { gramUsd, refreshRate, startRateFeed, rateStatus, rateAgeMs, RATE_MAX_AGE_MS, commentPayload, recentIncoming, walletBalance, normalize, friendly, NETWORK } from './chain.js';
@@ -21,9 +22,12 @@ import { telegramAuth } from './telegram.js';
 
 const PORT = Number(process.env.PORT || 8787);
 // Supplier cards are cached per store and region; data older than SUPPLIER_MAX_AGE_MIN is never priced.
-// Only the mock supplier exists for now (fake codes, testnet/demo only); a real supplier is still to be chosen.
-const SUPPLIER = cachedSupplier(mockSupplier, {
+// SUPPLIER=bitrefill-prices: real card prices from Bitrefill's catalog, fake codes (testnet/demo only).
+// SUPPLIER=mock (default): recorded prices for a few countries, fake codes. Neither can take real money.
+const BITREFILL_PRICES = process.env.SUPPLIER === 'bitrefill-prices';
+const SUPPLIER = cachedSupplier(BITREFILL_PRICES ? createBitrefillPriceSupplier() : mockSupplier, {
   maxAgeMs: Number(process.env.SUPPLIER_MAX_AGE_MIN || 30) * 60e3,
+  ...(BITREFILL_PRICES && { ttlMs: 10 * 60e3 }), // each lookup is several rate-limited calls
 });
 const PAYMENT_MODE = process.env.PAYMENT_MODE || 'mock';
 const MERCHANT = process.env.MERCHANT_WALLET || '';
@@ -57,7 +61,7 @@ if (PAYMENT_MODE === 'chain' && !normalize(MERCHANT)) {
 }
 // The mock supplier issues fake codes from recorded storefront data: never let it take real money.
 if (!SUPPLIER.live && NETWORK === 'mainnet' && (PAYMENT_MODE === 'chain' || (STARS && process.env.BOT_TOKEN))) {
-  console.error('SUPPLIER=mock issues fake codes: it can only run in demo mode (PAYMENT_MODE=mock, no Stars) or on testnet. A real supplier is needed for mainnet.');
+  console.error(`SUPPLIER=${SUPPLIER.name} issues fake codes: it can only run in demo mode (PAYMENT_MODE=mock, no Stars) or on testnet. A real supplier is needed for mainnet.`);
   process.exit(1);
 }
 const MERCHANT_FRIENDLY = MERCHANT && normalize(MERCHANT) ? friendly(MERCHANT, NETWORK) : null;

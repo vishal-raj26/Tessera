@@ -7,7 +7,7 @@ web/     React + Vite Mini App: TON Connect, Framer Motion (swipe plans, pull th
          CSS 3D card (tilt + Telegram DeviceOrientation, black-to-pearl reveal), App Store-style onboarding,
          Mini Apps 2.0: full screen with safe areas, home-screen shortcut, closing guard, haptics, CloudStorage
 server/  Node API: pricing, orders, payment engine (TON Center streaming + v3 poller), admin bot,
-         supplier adapter (mock only for now; a real supplier is still to be chosen)
+         supplier adapter (mock, or Bitrefill prices with test codes; no real buying supplier yet)
 ```
 
 ## Quick start: live in Telegram on testnet (about 5 minutes)
@@ -124,6 +124,8 @@ Product, plan, term, store and region give the in-app price: the store's yearly 
 
 `SUPPLIER=mock` (the only supplier today) uses cards recorded from a public gift-card storefront (`server/src/supplier/recorded/`): real denominations, but retail prices, and only US App Store, US Google Play and Germany App Store. It issues fake codes, and the server refuses to start with it on mainnet with real payments.
 
+`SUPPLIER=bitrefill-prices` prices from Bitrefill's live catalog instead (read-only MCP lookups with the owner's `BITREFILL_API_KEY`, every country and store Bitrefill stocks), but still issues fake codes: nothing is bought from Bitrefill, and like the mock it can't run with real money on mainnet.
+
 ## Going live
 
 1. **A real supplier:** none is integrated yet (Bitrefill was removed). Add an adapter in `server/src/supplier/` with `fetchSnapshot(region, store)` and `purchase({ packages, reference })`, like `mock.js`, and wire it in `server/src/index.js`. See `docs/HANDOFF.md` for the options researched.
@@ -142,7 +144,8 @@ Product, plan, term, store and region give the in-app price: the store's yearly 
 | `BOT_TOKEN` | Telegram bot token; turns on initData verification and the admin bot |
 | `ADMIN_CHAT_IDS` | Who gets order alerts and can press Retry / Refund |
 | `STORE_REGION` | App Store country to sell credit for (default `US`; never shown to users) |
-| `SUPPLIER` | `mock` (the only supplier for now) |
+| `SUPPLIER` | `mock` (recorded prices) or `bitrefill-prices` (live Bitrefill prices); both issue test codes only |
+| `BITREFILL_API_KEY` | Personal Bitrefill API key (bitrefill.com/account/developers), for `SUPPLIER=bitrefill-prices`. Secret: Railway or `server/.env` only |
 | `SUPPLIER_MAX_AGE_MIN` | Supplier card data older than this is never priced (default 30) |
 | `PAYMENT_MODE` | `mock` or `chain` |
 | `TON_NETWORK` | `testnet` or `mainnet` (default) |
