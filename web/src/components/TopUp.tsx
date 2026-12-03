@@ -23,9 +23,11 @@ interface Props {
   /** back to the checkout (after a top-up, or to leave) */
   onBack?: () => void;
   onToast: (s: string) => void;
+  /** real deposits while the app runs on testnet: the GRAM lands in the real wallet, not the test balance */
+  realOnTestnet?: boolean;
 }
 
-export function TopUp({ coins, icons = {}, chainIcons = {}, wallet, needGram, onConnect, onBack, onToast }: Props) {
+export function TopUp({ coins, icons = {}, chainIcons = {}, wallet, needGram, onConnect, onBack, onToast, realOnTestnet = false }: Props) {
   // nothing chosen when the sheet opens: first a coin, then (if it's on more than one) its network
   const [coin, setCoin] = useState<string | null>(null);
   const [route, setRoute] = useState<string | null>(null);
@@ -138,6 +140,7 @@ export function TopUp({ coins, icons = {}, chainIcons = {}, wallet, needGram, on
                             </button>
                           )}
                           <p className="tu-fine">Only {addr.coin} on {addr.network}. About 1% fee. Reusable.</p>
+                          {realOnTestnet && <p className="tu-fine">This is real: it arrives as real GRAM in your TON wallet. Tessera is still in test mode, so it won’t show in the test balance here.</p>}
                         </div>
                       ) : (
                         <div className="tu-send">
@@ -150,7 +153,7 @@ export function TopUp({ coins, icons = {}, chainIcons = {}, wallet, needGram, on
                       <div className="topup-state">
                         <span className={`topup-dot ${state}`} />
                         <b>{state === 'seen' ? 'Deposit received, swapping to GRAM…' : state === 'success' ? 'GRAM sent to your wallet' : state === 'refunded' ? 'Relay sent your deposit back' : 'This deposit needs a look'}</b>
-                        <span>{state === 'seen' ? 'Usually under a minute.' : state === 'success' ? (addr.test ? 'Test mode: nothing really moved.' : 'Your balance updates in a moment.') : state === 'refunded' ? 'It couldn’t be swapped, so it went back to where it came from.' : 'Contact support from the bot and we’ll sort it out.'}</span>
+                        <span>{state === 'seen' ? 'Usually under a minute.' : state === 'success' ? (addr.test ? 'Test mode: nothing really moved.' : realOnTestnet ? 'Real GRAM, in your TON wallet. The test balance here won’t change.' : 'Your balance updates in a moment.') : state === 'refunded' ? 'It couldn’t be swapped, so it went back to where it came from.' : 'Contact support from the bot and we’ll sort it out.'}</span>
                       </div>
                     )}
                 </Step>

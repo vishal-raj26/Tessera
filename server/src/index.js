@@ -71,9 +71,12 @@ const MERCHANT_FRIENDLY = MERCHANT && normalize(MERCHANT) ? friendly(MERCHANT, N
 // Top-ups from other chains through Relay (relay.js). Telegram lets bots take only Stars or GRAM for digital
 // services, so we never accept other coins: a buyer sends USDT, USDC, ETH, SOL or BTC to their own Relay
 // address and it arrives as GRAM in *their* TON wallet, which then pays us in GRAM as usual.
-// Live only on mainnet with on-chain payments (Relay delivers real GRAM on TON mainnet); elsewhere the app
-// shows real prices but simulates the deposit.
-const RELAY_MODE = process.env.RELAY === 'off' ? 'off' : PAYMENT_MODE === 'chain' && NETWORK === 'mainnet' ? 'live' : 'test';
+// Live by default only on mainnet with on-chain payments (Relay delivers real GRAM on TON mainnet); elsewhere
+// the app shows real prices but simulates the deposit. RELAY=live turns real deposits on anywhere: on a
+// testnet app the GRAM still lands in the buyer's real (mainnet) wallet, which the app says, since the test
+// balance and checkout can't use it.
+const RELAY_MODE = process.env.RELAY === 'off' ? 'off'
+  : process.env.RELAY === 'live' || (PAYMENT_MODE === 'chain' && NETWORK === 'mainnet') ? 'live' : 'test';
 const relay = createRelay({ mode: RELAY_MODE, apiKey: process.env.RELAY_API_KEY || '' });
 
 const NANO = 1_000_000_000n;

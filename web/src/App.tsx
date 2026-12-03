@@ -901,7 +901,7 @@ export default function App() {
 
 
       <Sheet open={sheet === 'topup'} onClose={closeSheet} label="Add GRAM">
-        <TopUp coins={coins} icons={coinIcons} chainIcons={chainIcons} wallet={wallet} needGram={topUpNeed} onConnect={() => tonConnectUI.openModal()}
+        <TopUp realOnTestnet={config?.relay === 'live' && config?.network !== 'mainnet'} coins={coins} icons={coinIcons} chainIcons={chainIcons} wallet={wallet} needGram={topUpNeed} onConnect={() => tonConnectUI.openModal()}
           onBack={topUpFrom === 'checkout' && view === 'home' && plan?.available ? () => openReview() : closeSheet} onToast={setToast} />
       </Sheet>
 

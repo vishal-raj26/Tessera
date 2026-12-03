@@ -1,5 +1,11 @@
 # Tessera handoff
 
+## 2026-12-04: real Relay deposits on testnet (Claude)
+
+- `RELAY=live` turns real Relay deposit addresses on even while payments are on testnet. The GRAM lands in the
+  buyer's real (mainnet) TON wallet, so the Add GRAM sheet says it won't show in the test balance. Without it,
+  testnet keeps simulated deposits. `RELAY_API_KEY` adds Solana and Bitcoin routes.
+
 ## 2026-12-04: Bitrefill back as the price source only (Claude)
 
 - `SUPPLIER=bitrefill-prices` (`server/src/supplier/bitrefill-prices.js`): card prices from Bitrefill's catalog via
