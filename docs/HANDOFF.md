@@ -1,5 +1,17 @@
 # Tessera handoff
 
+## 2026-12-04: Bitrefill back as the price source only (Claude)
+
+- `SUPPLIER=bitrefill-prices` (`server/src/supplier/bitrefill-prices.js`): card prices from Bitrefill's catalog via
+  its MCP server (search-products + get-product-details only, with `BITREFILL_API_KEY`), purchases issue **fake
+  codes** like the mock. `live: false`, so mainnet with real money is refused. Unlike the Codex version (#61),
+  checkout stays on (testnet), the App Store search also queries "App Store" (India is only listed as
+  "App Store & iTunes India"), and several matching products per country are merged, cheapest per card value.
+- Snapshots refresh every 10 minutes (each lookup is 2–5 rate-limited calls, 2.1 s apart).
+- Railway: `SUPPLIER=bitrefill-prices` and `BITREFILL_API_KEY` (owner sets it privately).
+- Bitrefill refused Business API access twice; a final request was sent 2026-12-04. Buying still needs a supplier
+  (Cryptorefills Partner ID pending). Google Play plan prices still have no defaults, so Play stays hidden.
+
 ## 2026-12-04: Bitrefill removed; supplier options researched (Claude)
 
 - Bitrefill had not answered, so at the owner's request **every Bitrefill path is removed**: the Business

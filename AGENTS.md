@@ -17,7 +17,7 @@ Tessera sells **subscriptions to many apps**, not just Claude. Claude is the fir
 
 ## Layout
 - `web/` React 19 + Vite + TypeScript Mini App. Entry `src/App.tsx`; Telegram wrapper `src/tg.ts`; API client `src/api.ts`; styles in `src/index.css` (base) and `src/ui.css` (current design, loaded after).
-- `server/` Node 22 (ESM, no build step). `src/index.js` routes, `engine.js` order state machine, `stream.js` + `chain.js` TON payment detection, `bot.js` admin/buyer bot (and Stars checkout, currently off), `relay.js` Add GRAM top-ups, `referrals.js` invite credit, `supplier/` mock supplier and cache (no real supplier yet), `db.js` node:sqlite store.
+- `server/` Node 22 (ESM, no build step). `src/index.js` routes, `engine.js` order state machine, `stream.js` + `chain.js` TON payment detection, `bot.js` admin/buyer bot (and Stars checkout, currently off), `relay.js` Add GRAM top-ups, `referrals.js` invite credit, `supplier/` mock supplier, Bitrefill price lookups (`bitrefill-prices.js`, prices only, fake codes) and cache (no real buying supplier yet), `db.js` node:sqlite store.
 - `scripts/` testnet setup, live tunnel, scripted testnet purchase.
 
 ## Commands
