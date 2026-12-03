@@ -143,3 +143,19 @@ test('SUPPLIER=bitrefill-prices on testnet keeps purchases on', async () => {
   assert.equal(config.supplierLive, false);
   assert.equal(config.purchasesAvailable, true);
 });
+
+test('RELAY=live turns real deposits on while the app is on testnet', async () => {
+  const b = await boot({ PORT: '8943', PAYMENT_MODE: 'mock', TON_NETWORK: 'testnet', STARS: 'off', RELAY: 'live' });
+  servers.push(b.server);
+  assert.ok(b.url, `server did not start: ${b.err()}`);
+  const config = await fetch(b.url + '/api/config').then((r) => r.json());
+  assert.equal(config.relay, 'live');
+  assert.equal(config.network, 'testnet');
+});
+
+test('without RELAY=live a testnet app only simulates deposits', async () => {
+  const b = await boot({ PORT: '8944', PAYMENT_MODE: 'mock', TON_NETWORK: 'testnet', STARS: 'off', RELAY: '' });
+  servers.push(b.server);
+  assert.ok(b.url, `server did not start: ${b.err()}`);
+  assert.equal((await fetch(b.url + '/api/config').then((r) => r.json())).relay, 'test');
+});
