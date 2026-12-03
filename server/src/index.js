@@ -9,8 +9,6 @@ import { REGIONS, TERMS, STORES, enabledProducts, findPlan, priceKeys, round2, t
 import { requiredCredit, usableCards, pickPackages, SupplierUnavailable } from './pricing.js';
 import { cachedSupplier } from './supplier/cache.js';
 import { mockSupplier } from './supplier/mock.js';
-import { bitrefillSupplier } from './supplier/bitrefill.js';
-import { createBitrefillPriceSupplier } from './supplier/bitrefill-mcp.js';
 import { db, orders, payments, settings } from './db.js';
 import { createReferrals } from './referrals.js';
 import { gramUsd, refreshRate, startRateFeed, rateStatus, rateAgeMs, RATE_MAX_AGE_MS, commentPayload, recentIncoming, walletBalance, normalize, friendly, NETWORK } from './chain.js';
@@ -23,14 +21,12 @@ import { telegramAuth } from './telegram.js';
 
 const PORT = Number(process.env.PORT || 8787);
 // Supplier cards are cached per store and region; data older than SUPPLIER_MAX_AGE_MIN is never priced.
-const PRICES_ONLY = process.env.SUPPLIER === 'bitrefill-prices';
-const SUPPLIER = cachedSupplier(PRICES_ONLY ? createBitrefillPriceSupplier()
-  : process.env.SUPPLIER === 'bitrefill' ? bitrefillSupplier : mockSupplier, {
-  maxAgeMs: PRICES_ONLY ? 60e3 : Number(process.env.SUPPLIER_MAX_AGE_MIN || 30) * 60e3,
-  ...(PRICES_ONLY && { ttlMs: 60e3 }),
+// Only the mock supplier exists for now (fake codes, testnet/demo only); a real supplier is still to be chosen.
+const SUPPLIER = cachedSupplier(mockSupplier, {
+  maxAgeMs: Number(process.env.SUPPLIER_MAX_AGE_MIN || 30) * 60e3,
 });
-const PAYMENT_MODE = PRICES_ONLY ? 'mock' : process.env.PAYMENT_MODE || 'mock';
-const MERCHANT = PRICES_ONLY ? '' : process.env.MERCHANT_WALLET || '';
+const PAYMENT_MODE = process.env.PAYMENT_MODE || 'mock';
+const MERCHANT = process.env.MERCHANT_WALLET || '';
 const MARGIN = Number(process.env.MARGIN ?? 0.08);
 // Referrals: a referrer earns REF_SHARE of our margin on each delivered GRAM purchase of a friend they
 // brought, as GRAM credit (capped at REF_MONTHLY_CAP_USD a month). REF_SHARE=0 turns rewards off.
@@ -45,7 +41,7 @@ const QUOTE_TTL_MS = 20 * 60 * 1000;
 // Telegram Stars: Telegram requires Stars for digital goods inside Mini Apps. STAR_USD is what one Star
 // is worth to you when you withdraw (not what buyers pay for it), so the Stars price covers your cost.
 // Off unless STARS=on: Tessera takes GRAM only until Telegram lets users turn Stars into GRAM.
-const STARS = !PRICES_ONLY && process.env.STARS === 'on';
+const STARS = process.env.STARS === 'on';
 const STAR_USD = Number(process.env.STAR_USD || 0.013);
 // Stars are priced to cost the buyer about the same as GRAM (STAR_BUYER_USD is roughly what a buyer
 // pays Telegram per Star), but never below our cost plus STARS_MIN_MARGIN at the payout rate.
@@ -61,7 +57,7 @@ if (PAYMENT_MODE === 'chain' && !normalize(MERCHANT)) {
 }
 // The mock supplier issues fake codes from recorded storefront data: never let it take real money.
 if (!SUPPLIER.live && NETWORK === 'mainnet' && (PAYMENT_MODE === 'chain' || (STARS && process.env.BOT_TOKEN))) {
-  console.error('SUPPLIER=mock issues fake codes: it can only run in demo mode (PAYMENT_MODE=mock, no Stars) or on testnet. Set SUPPLIER=bitrefill for mainnet.');
+  console.error('SUPPLIER=mock issues fake codes: it can only run in demo mode (PAYMENT_MODE=mock, no Stars) or on testnet. A real supplier is needed for mainnet.');
   process.exit(1);
 }
 const MERCHANT_FRIENDLY = MERCHANT && normalize(MERCHANT) ? friendly(MERCHANT, NETWORK) : null;
@@ -71,7 +67,7 @@ const MERCHANT_FRIENDLY = MERCHANT && normalize(MERCHANT) ? friendly(MERCHANT, N
 // address and it arrives as GRAM in *their* TON wallet, which then pays us in GRAM as usual.
 // Live only on mainnet with on-chain payments (Relay delivers real GRAM on TON mainnet); elsewhere the app
 // shows real prices but simulates the deposit.
-const RELAY_MODE = PRICES_ONLY || process.env.RELAY === 'off' ? 'off' : PAYMENT_MODE === 'chain' && NETWORK === 'mainnet' ? 'live' : 'test';
+const RELAY_MODE = process.env.RELAY === 'off' ? 'off' : PAYMENT_MODE === 'chain' && NETWORK === 'mainnet' ? 'live' : 'test';
 const relay = createRelay({ mode: RELAY_MODE, apiKey: process.env.RELAY_API_KEY || '' });
 
 const NANO = 1_000_000_000n;
@@ -140,10 +136,10 @@ async function quote(regionCode, planId, months = 1, store = 'appstore') {
   const pick = pickPackages(cards, needed);
   if (!pick) return { unavailable: 'no_mix', reason: `no mix of cards covers ${needed} ${region.currency}` };
   // demo and testnet tolerate an old rate (no real value moves); mainnet refuses to quote GRAM on a stale one
-  const rate = await gramUsd({ allowStale: !PRICES_ONLY && (PAYMENT_MODE === 'mock' || NETWORK === 'testnet') });
+  const rate = await gramUsd({ allowStale: PAYMENT_MODE === 'mock' || NETWORK === 'testnet' });
   // On testnet everything is charged at TEST_PRICE_SCALE, Stars included: Telegram Stars are real money
   // even while GRAM is on testnet, so a test purchase must not cost the real Stars price.
-  const testScale = !PRICES_ONLY && NETWORK === 'testnet' ? Number(process.env.TEST_PRICE_SCALE || 1) : 1;
+  const testScale = NETWORK === 'testnet' ? Number(process.env.TEST_PRICE_SCALE || 1) : 1;
   const stars = STARS ? Math.max(1, Math.ceil(starsFor(pick.costUsd) * testScale)) : null;
   if (!rate && !stars) return { stale: true };
   // On testnet, TEST_PRICE_SCALE shrinks the GRAM amount so a faucet's few GRAM cover several test buys.
@@ -191,9 +187,9 @@ if (process.env.BOT_TOKEN) {
 }
 
 app.get('/api/config', (req, res) => {
-  const testScale = !PRICES_ONLY && NETWORK === 'testnet' ? Number(process.env.TEST_PRICE_SCALE || 1) : 1;
+  const testScale = NETWORK === 'testnet' ? Number(process.env.TEST_PRICE_SCALE || 1) : 1;
   res.json({
-    paymentMode: PAYMENT_MODE, purchasesAvailable: !PRICES_ONLY, network: NETWORK, merchant: MERCHANT_FRIENDLY, relay: RELAY_MODE, supplier: SUPPLIER.name, supplierLive: SUPPLIER.live, region: STORE_REGION, stars: STARS, testScale, bot: BOT_USERNAME,
+    paymentMode: PAYMENT_MODE, purchasesAvailable: true, network: NETWORK, merchant: MERCHANT_FRIENDLY, relay: RELAY_MODE, supplier: SUPPLIER.name, supplierLive: SUPPLIER.live, region: STORE_REGION, stars: STARS, testScale, bot: BOT_USERNAME,
     products: enabledProducts().map((p) => ({ id: p.id, name: p.name, app: p.app })),
     stores: Object.values(STORES),
   });
@@ -350,7 +346,6 @@ app.post('/api/quotes', telegramAuth, async (req, res) => {
 });
 
 app.post('/api/orders', telegramAuth, async (req, res) => {
-  if (PRICES_ONLY) return res.status(503).json({ error: 'Purchases are temporarily unavailable.' });
   const { region, planId, wallet } = req.body || {};
   const method = req.body?.method === 'stars' ? 'stars' : 'gram';
   const months = Number(req.body?.months ?? 1);
@@ -460,7 +455,7 @@ app.post('/api/orders/:id/codes/:index', telegramAuth, (req, res) => {
 });
 
 // Demo-only: pretend the payment landed.
-if (PAYMENT_MODE === 'mock' && !PRICES_ONLY) {
+if (PAYMENT_MODE === 'mock') {
   app.post('/api/orders/:id/mock-pay', telegramAuth, (req, res) => {
     const o = orders.get(req.params.id);
     if (!o || o.tg_user_id !== String(req.tgUser.id)) return res.status(404).json({ error: 'Order not found' });
@@ -504,8 +499,7 @@ const prices = {
   rate: () => rateStatus(),
 };
 startRateFeed();
-const bot = PRICES_ONLY ? { notify() {} }
-  : startAdminBot({ getEngine: () => engine, orders, prices, publicUrl: process.env.PUBLIC_URL });
+const bot = startAdminBot({ getEngine: () => engine, orders, prices, publicUrl: process.env.PUBLIC_URL });
 
 // Keep each product's in-app prices in step with the App Store (APPLE_PRICE_SYNC=off to stop it).
 if (process.env.APPLE_PRICE_SYNC !== 'off') {
@@ -545,7 +539,7 @@ function onOrderEvent(e) {
   } catch (err) { console.error('[referrals]', err); }
 }
 // an order that expired unpaid (and is past the late-payment window) gives its credit back
-if (!PRICES_ONLY) setInterval(() => {
+setInterval(() => {
   try { for (const o of orders.expiredWithCredit(Date.now() - LATE_MS)) referrals.release(o.id); } catch (e) { console.error(e); }
 }, 10 * 60e3);
 
@@ -573,12 +567,12 @@ if (PAYMENT_MODE === 'chain' && process.env.TON_STREAM !== 'off') {
 
 let ticking = false;
 let lastTick = 0;
-if (!PRICES_ONLY) setInterval(async () => {
+setInterval(async () => {
   if (ticking || (streamUp && Date.now() - lastTick < 15000)) return;
   ticking = true;
   try { await engine.tick(); } catch (e) { console.error(e); } finally { ticking = false; lastTick = Date.now(); }
 }, 5000);
-if (!PRICES_ONLY) engine.resume().catch(console.error);
+engine.resume().catch(console.error);
 
 // Rate watchdog: alert once when the GRAM/USD feed goes stale, once when it recovers.
 let rateAlerted = false;
@@ -592,7 +586,7 @@ if (PAYMENT_MODE === 'chain' && NETWORK === 'mainnet') {
 }
 
 // Renewal reminders: checked hourly, sent ~3 days before the buyer's month ends.
-if (!PRICES_ONLY) setInterval(() => { try { engine.remindRenewals(); } catch (e) { console.error(e); } }, 3600e3);
+setInterval(() => { try { engine.remindRenewals(); } catch (e) { console.error(e); } }, 3600e3);
 
 // Serve the built Mini App when present.
 const dist = path.resolve(process.env.WEB_DIST || '../web/dist');

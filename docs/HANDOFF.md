@@ -1,5 +1,33 @@
 # Tessera handoff
 
+## 2026-12-04: Bitrefill removed; supplier options researched (Claude)
+
+- Bitrefill had not answered, so at the owner's request **every Bitrefill path is removed**: the Business
+  adapter (`supplier/bitrefill.js`), the live price mode (`supplier/bitrefill-mcp.js`, `SUPPLIER=bitrefill-prices`
+  from PRs #61/#62), the catalog recorder script, their tests, the `BITREFILL_*` env names and the
+  `@toon-format/toon` dependency. **Only `SUPPLIER=mock` exists now** (fake codes; testnet or demo only; the
+  server refuses mainnet with it). The mock's recorded card data is kept, renamed `recorded/storefront-2026-11-02.json`.
+- The supplier-cache rules (stockout drops cards, outages keep them, a late refresh can't restore refused
+  cards) are now tested against a small generic fake supplier in `server/test/pricing.test.js`.
+- **Railway:** the owner should delete `BITREFILL_API_KEY` (and any other `BITREFILL_*`) and set
+  `SUPPLIER=mock`. With `SUPPLIER=bitrefill-prices` left in place the server simply uses the mock now.
+- Checks: server `npm test` 144 pass; web tests, `tsc`, `vite build` pass.
+
+### Supplier research (2026-12-04), for the decision still open
+- **Claude:** Anthropic's own gift subscriptions are currently unavailable to purchase (support.claude.com
+  article 12938627), so App Store / Google Play credit remains the only code route for Claude.
+- **ChatGPT:** OpenAI now has official US-dollar OpenAI gift cards ($15–$250), redeemed at chatgpt.com/redeem
+  for web subscriptions (they can't pay App Store/Google Play-billed plans). Crypto stores list them
+  (Bitrefill "OpenAI ChatGPT Gift Card", US accounts). This is cleaner than App Store credit for ChatGPT.
+- **Grok:** no official gift code; X Premium/Premium+ can be gifted on x.com, and SuperGrok is card-billed.
+  App Store / Google Play credit stays the route.
+- **Gift-card APIs with Apple/Google Play:** Reloadly (self-serve sign-up, KYB, prepaid balance, per-product
+  discount via API, "App Store & iTunes <country>" products); Cryptorefills (self-serve Partner ID from the
+  account page, pay per order in stablecoins on Solana/Ethereum/Base/etc., no TON); wholesale B2B APIs
+  (FazerCards, CDKeyMarkt, Wupex and similar, check legitimacy and terms first).
+- **Risk:** Apple's gift card terms say cards are "not for resale", and Apple may limit accounts tied to
+  unlawfully obtained cards. Get proper advice before mainnet.
+
 ## 2026-11-30 — Railway live pricing verified (Codex)
 
 - PR #61 is merged. The owner added the Bitrefill API key privately in Railway and selected `SUPPLIER=bitrefill-prices`.

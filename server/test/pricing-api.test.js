@@ -1,4 +1,4 @@
-// The whole pricing flow through the API, on the mock supplier (recorded Bitrefill storefront cards):
+// The whole pricing flow through the API, on the mock supplier (recorded storefront cards):
 // plan + term + store + region -> in-app price -> credit with tax -> that store/country/currency's cards
 // -> cheapest mix. Also: the mock supplier can never take real money.
 import { test, after } from 'node:test';
@@ -94,7 +94,7 @@ test('API: health reports where supplier data comes from and how old it is', asy
   assert.equal(body.supplier.name, 'mock');
   assert.equal(body.supplier.live, false);
   const us = body.supplier.snapshots.find((s) => s.key === 'appstore:US');
-  assert.match(us.source, /^fixture:bitrefill-storefront-/);
+  assert.match(us.source, /^fixture:storefront-/);
   assert.equal(us.fresh, true);
   const gb = body.supplier.snapshots.find((s) => s.key === 'appstore:GB');
   assert.match(gb.error, /no recorded cards/);
