@@ -12,9 +12,11 @@ export class SupplierRefusal extends Error {
   constructor(message) { super(message); this.authoritative = true; }
 }
 
+// Apple credit only: "Apple <country>", "App Store & iTunes <country>", "Everything Apple"… but not other
+// brands that start with the word Apple ("Apple & Eve" clothing in the Philippines, "Applebee's").
 const matchesStore = (name, store) => store === 'play'
   ? /^Google Play\b/i.test(name)
-  : /^(Apple\b|App Store\b|iTunes\b|Everything Apple\b)/i.test(name);
+  : /^(Apple\b|App Store\b|iTunes\b|Everything Apple\b)/i.test(name) && !/^Apple\s*(&|and)\s/i.test(name);
 
 // Apple credit is listed under more than one name (e.g. India is only "App Store & iTunes India"),
 // so the App Store search runs every query and merges the results.
