@@ -7,7 +7,7 @@ web/     React + Vite Mini App: TON Connect, Framer Motion (swipe plans, pull th
          CSS 3D card (tilt + Telegram DeviceOrientation, black-to-pearl reveal), App Store-style onboarding,
          Mini Apps 2.0: full screen with safe areas, home-screen shortcut, closing guard, haptics, CloudStorage
 server/  Node API: pricing, orders, payment engine (TON Center streaming + v3 poller), admin bot,
-         supplier adapter (mock or Bitrefill)
+         supplier adapter (mock only for now; a real supplier is still to be chosen)
 ```
 
 ## Quick start: live in Telegram on testnet (about 5 minutes)
@@ -122,19 +122,11 @@ GRAM refunds are sent by you from the merchant wallet; the bot only records them
 
 Product, plan, term, store and region give the in-app price: the store's yearly price for 12 months, otherwise the monthly price times the months. The credit to buy is that price plus the most sales tax the store can add at checkout: 12% in the US and 15% in Canada (prices there exclude tax; the admin can change it with the setting `tax:<REGION>`), and 0 elsewhere. The supplier's current cards for exactly that store, country and currency are then combined into the cheapest mix that covers the credit (`server/src/pricing.js`). Ties go to fewer codes, then to less leftover credit. Stores, countries and currencies are never mixed, and supplier data older than `SUPPLIER_MAX_AGE_MIN` is never priced.
 
-`SUPPLIER=mock` uses cards recorded from Bitrefill's public storefront (`server/src/supplier/recorded/`): real denominations, but retail prices, and only US App Store, US Google Play and Germany App Store. It issues fake codes, and the server refuses to start with it on mainnet with real payments.
-
-`SUPPLIER=bitrefill-prices` reads live fixed-denomination prices through Bitrefill MCP using `BITREFILL_API_KEY`. Home, plan and review prices use the cheapest verified card combination, applicable tax and `MARGIN`, converted at the live GRAM rate. Catalogs refresh after one minute. Every package must have USD payment pricing and the correct store country and denomination currency. India App Store uses the verified `app-store-and-itunes-inr-india` product. Custom ranges are excluded pending exact-price verification.
-
-This pricing mode exposes `purchasesAvailable: false`, disables Pay and rejects order creation. Bot polling, payment workers and Relay are disabled. Testnet price scaling is 1 so displayed prices represent the full retail amount. To enable this mode on Railway, the owner must add the key privately and set `SUPPLIER=bitrefill-prices`. Fulfillment requires a separate implementation.
+`SUPPLIER=mock` (the only supplier today) uses cards recorded from a public gift-card storefront (`server/src/supplier/recorded/`): real denominations, but retail prices, and only US App Store, US Google Play and Germany App Store. It issues fake codes, and the server refuses to start with it on mainnet with real payments.
 
 ## Going live
 
-1. **Bitrefill Business API:** set `SUPPLIER=bitrefill` with `BITREFILL_API_ID` and `BITREFILL_API_SECRET`. Bitrefill's public docs don't say which package field holds your cost, so the adapter won't price anything until that's verified:
-   1. `npm run supplier:record -- US` (read-only) saves the real catalog responses to `server/test/fixtures/bitrefill/` and prints each card's numeric fields.
-   2. Set `BITREFILL_COST_FIELD` (the cost field's path, e.g. `price`) and `BITREFILL_COST_CURRENCY=USD`.
-   3. If more than one product matches a store and country, set `BITREFILL_PRODUCT_IDS`, e.g. `{"appstore:US":"apple-usa"}`.
-   Then test with Bitrefill's test products before real ones.
+1. **A real supplier:** none is integrated yet (Bitrefill was removed). Add an adapter in `server/src/supplier/` with `fetchSnapshot(region, store)` and `purchase({ packages, reference })`, like `mock.js`, and wire it in `server/src/index.js`. See `docs/HANDOFF.md` for the options researched.
 2. **Mainnet:** set `TON_NETWORK=mainnet` and your real `MERCHANT_WALLET`.
 3. **Telegram:**
    - Set `BOT_TOKEN`. Every API call then requires valid `initData`, verified with HMAC.
@@ -150,10 +142,7 @@ This pricing mode exposes `purchasesAvailable: false`, disables Pay and rejects 
 | `BOT_TOKEN` | Telegram bot token; turns on initData verification and the admin bot |
 | `ADMIN_CHAT_IDS` | Who gets order alerts and can press Retry / Refund |
 | `STORE_REGION` | App Store country to sell credit for (default `US`; never shown to users) |
-| `SUPPLIER` | `mock` or `bitrefill` |
-| `BITREFILL_API_ID` / `BITREFILL_API_SECRET` | Business API credentials |
-| `BITREFILL_COST_FIELD` / `BITREFILL_COST_CURRENCY` | Where a package's cost is, and its currency (`USD`); required, verified with `npm run supplier:record` |
-| `BITREFILL_PRODUCT_IDS` | Optional JSON map `{"<store>:<REGION>": "<product id>"}` when a store has several matching products |
+| `SUPPLIER` | `mock` (the only supplier for now) |
 | `SUPPLIER_MAX_AGE_MIN` | Supplier card data older than this is never priced (default 30) |
 | `PAYMENT_MODE` | `mock` or `chain` |
 | `TON_NETWORK` | `testnet` or `mainnet` (default) |
@@ -197,6 +186,6 @@ This pricing mode exposes `purchasesAvailable: false`, disables Pay and rejects 
 ## Before launch: things to check
 
 - **Region:** a code only redeems on an Apple ID from `STORE_REGION`. The app doesn't tell users this, so expect some support requests from people with other countries' Apple IDs.
-- **Terms:** Apple's gift card terms restrict resale, and Bitrefill has its own rules for reselling through its API. Get proper advice on both.
+- **Terms:** Apple's gift card terms say cards are not for resale, and any supplier has its own reseller rules. Get proper advice before going live.
 - **Branding:** keep the app under its own name and mark. "For Claude Pro/Max" in text is fine, but don't use Anthropic's logo.
 - **Renewals:** the guide tells users that Apple renews monthly and charges their card when the balance runs out. Keep that wording.

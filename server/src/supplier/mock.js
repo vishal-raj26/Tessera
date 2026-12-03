@@ -1,12 +1,11 @@
-// Mock supplier for demo mode and testnet. Its cards are a recorded observation of Bitrefill's public
-// storefront (recorded/bitrefill-storefront-*.json): real denominations and retail prices, but NOT the
-// Business API and not a Business account's cost. Only the recorded stores and countries exist here;
+// Mock supplier for demo mode and testnet. Its cards are a recorded observation of a public gift-card
+// storefront (recorded/storefront-*.json): real denominations and retail prices, not a wholesale cost. Only the recorded stores and countries exist here;
 // anything else has no cards (so it gets no price), never made-up ones. Codes it "issues" are fake.
 // index.js refuses to run it with real money on mainnet.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-export const RECORDED_FILE = new URL('./recorded/bitrefill-storefront-2026-11-02.json', import.meta.url);
+export const RECORDED_FILE = new URL('./recorded/storefront-2026-11-02.json', import.meta.url);
 
 export function createMockSupplier({ recorded = JSON.parse(fs.readFileSync(RECORDED_FILE, 'utf8')), now = Date.now } = {}) {
   return {

@@ -1,7 +1,7 @@
 // Small .env text helpers shared by the setup scripts. They keep the file's own line endings
 // (Windows checkouts often use CRLF), so edits never leave a file with mixed endings.
 
-export const SECRET_KEYS = ['BOT_TOKEN', 'ADMIN_CHAT_IDS', 'TONCENTER_API_KEY', 'BITREFILL_API_ID', 'BITREFILL_API_SECRET', 'MERCHANT_WALLET'];
+export const SECRET_KEYS = ['BOT_TOKEN', 'ADMIN_CHAT_IDS', 'TONCENTER_API_KEY', 'MERCHANT_WALLET'];
 
 export const eolOf = (text) => (text.includes('\r\n') ? '\r\n' : '\n');
 

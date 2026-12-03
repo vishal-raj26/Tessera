@@ -55,7 +55,7 @@ export function pickPackages(packages, needed, maxCodes) {
   const list = packages.filter((p) => p.value > 0 && Number.isFinite(p.costUsd));
   if (!list.length || !(needed > 0)) return null;
   // up to 10 codes, or as many as the biggest card needs for a large order (so it still gets a price)
-  // never more than 20: Bitrefill takes at most 20 items per invoice
+  // never more than 20 codes in one order
   maxCodes ??= Math.min(20, Math.max(10, Math.ceil(needed / Math.max(...list.map((p) => p.value)))));
   const cents = list.map((p) => Math.round(p.value * 100));
   const gcd = (a, b) => (b ? gcd(b, a % b) : a);
